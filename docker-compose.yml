@@ -1,0 +1,53 @@
+services:
+  ollama:
+    image: ollama/ollama:latest
+    container_name: llm-eval-ollama
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama-models:/root/.ollama
+    environment:
+      OLLAMA_HOST: 0.0.0.0:11434
+    restart: unless-stopped
+
+  model-puller:
+    image: curlimages/curl:8.10.1
+    container_name: llm-eval-model-puller
+    depends_on:
+      - ollama
+    environment:
+      OLLAMA_BASE_URL: http://ollama:11434
+      OLLAMA_MODELS: ${OLLAMA_MODELS:-gemma3:270m,qwen2.5:0.5b,llama3.2:1b,gemma3:1b}
+    volumes:
+      - ./scripts:/scripts:ro
+    entrypoint: ["/bin/sh", "/scripts/pull_models.sh"]
+    restart: "no"
+
+  backend:
+    build:
+      context: ./backend
+    container_name: llm-eval-backend
+    depends_on:
+      - ollama
+    environment:
+      OLLAMA_BASE_URL: http://ollama:11434
+      OLLAMA_MODELS: ${OLLAMA_MODELS:-gemma3:270m,qwen2.5:0.5b,llama3.2:1b,gemma3:1b}
+      DEFAULT_MAX_TOKENS: ${DEFAULT_MAX_TOKENS:-220}
+      DEFAULT_TEMPERATURE: ${DEFAULT_TEMPERATURE:-0.2}
+      CORS_ALLOW_ORIGINS: ${CORS_ALLOW_ORIGINS:-*}
+    ports:
+      - "8000:8000"
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./frontend
+    container_name: llm-eval-frontend
+    depends_on:
+      - backend
+    ports:
+      - "3000:80"
+    restart: unless-stopped
+
+volumes:
+  ollama-models:

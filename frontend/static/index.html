@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Local LLM Arena — Multi-Criteria DSS</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="grid-bg"></div>
+  <main class="shell">
+    <section class="hero panel-glow">
+      <div>
+        <div class="eyebrow">LOCAL LLM ARENA · DOCKER · OLLAMA · 4 MODELS</div>
+        <h1>Платформа комплексной оценки локальных моделей ИИ</h1>
+        <p>
+          Сравнение моделей не по одной метрике, а по набору критериев: качество, надёжность,
+          контекст, практичность, скорость и локальные ресурсы. Рейтинг пересчитывается под сценарий задачи.
+        </p>
+      </div>
+      <div class="hero-card">
+        <div class="hero-card-title">MVP для хакатона</div>
+        <div class="hero-flow">
+          <span>Модели</span><i></i><span>Критерии</span><i></i><span>Веса</span><i></i><span>Рейтинг</span><i></i><span>Отчёт</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="status-grid" id="statusGrid">
+      <div class="stat-card"><div class="stat-label">Статус</div><div class="stat-value">Загрузка…</div></div>
+      <div class="stat-card"><div class="stat-label">Моделей</div><div class="stat-value">4</div></div>
+      <div class="stat-card"><div class="stat-label">Критериев</div><div class="stat-value">20</div></div>
+      <div class="stat-card"><div class="stat-label">UI</div><div class="stat-value">без npm</div></div>
+    </section>
+
+    <section class="layout">
+      <aside class="control-panel panel">
+        <div class="section-head">
+          <span class="pill">01</span>
+          <div>
+            <h2>Сценарий оценки</h2>
+            <p>Задайте задачу, ограничения и профиль весов.</p>
+          </div>
+        </div>
+
+        <label class="field-label" for="profile">Профиль критериев</label>
+        <select id="profile" class="field"></select>
+
+        <label class="field-label" for="prompt">Задача для моделей</label>
+        <textarea id="prompt" class="field textarea" rows="8">Разработай краткую архитектуру платформы оценки локальных LLM для хакатона. Укажи метрики, пайплайн и объяснение выбора победителя.</textarea>
+
+        <label class="field-label" for="constraints">Ограничения, по одному на строку</label>
+        <textarea id="constraints" class="field textarea small" rows="5">Не выдумывать факты
+Ответ должен быть структурирован
+Дать практические шаги
+Учитывать локальный запуск</textarea>
+
+        <label class="field-label" for="reference">Эталонный ответ, опционально</label>
+        <textarea id="reference" class="field textarea small" rows="4" placeholder="Если есть правильный ответ — вставьте сюда. Система добавит метрику сходства."></textarea>
+
+        <div class="two-cols">
+          <label class="mini-field">Токены
+            <input id="maxTokens" class="field" type="number" min="32" max="2048" value="220" />
+          </label>
+          <label class="mini-field">Температура
+            <input id="temperature" class="field" type="number" min="0" max="1.5" step="0.1" value="0.2" />
+          </label>
+        </div>
+
+        <label class="switch-row">
+          <input id="runRobustness" type="checkbox" />
+          <span>Проверить устойчивость к шумному запросу</span>
+        </label>
+
+        <div class="button-row">
+          <button id="evaluateBtn" class="primary-btn">Запустить оценку</button>
+          <button id="refreshBtn" class="ghost-btn" type="button">Обновить статус</button>
+        </div>
+
+        <div id="message" class="message"></div>
+      </aside>
+
+      <section class="main-panel">
+        <div class="panel winner-panel" id="winnerPanel">
+          <div class="section-head compact">
+            <span class="pill">02</span>
+            <div>
+              <h2>Итоговый выбор</h2>
+              <p>После запуска здесь появится победитель и объяснение.</p>
+            </div>
+          </div>
+          <div class="empty-state">Запустите оценку, чтобы построить рейтинг 4 локальных моделей.</div>
+        </div>
+
+        <div class="charts-grid">
+          <div class="panel">
+            <div class="panel-title">Радар групп критериев</div>
+            <div id="radarChart" class="chart-box"></div>
+          </div>
+          <div class="panel">
+            <div class="panel-title">Вклад критериев в победу</div>
+            <div id="contribChart" class="chart-box bars"></div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-title">Лидерборд моделей</div>
+          <div class="table-wrap">
+            <table id="leaderboard">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Модель</th>
+                  <th>Итог</th>
+                  <th>Качество</th>
+                  <th>Надёжность</th>
+                  <th>Контекст</th>
+                  <th>Практичность</th>
+                  <th>Скорость</th>
+                  <th>Latency</th>
+                  <th>Бейджи</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-title">Heatmap метрик</div>
+          <div id="heatmap" class="heatmap"></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-title">Ответы моделей</div>
+          <div id="answers" class="answers"></div>
+        </div>
+
+        <div class="export-row">
+          <button id="downloadMd" class="ghost-btn" type="button" disabled>Скачать Markdown-отчёт</button>
+          <button id="downloadCsv" class="ghost-btn" type="button" disabled>Скачать CSV-метрики</button>
+        </div>
+      </section>
+    </section>
+  </main>
+  <script src="/app.js"></script>
+</body>
+</html>
